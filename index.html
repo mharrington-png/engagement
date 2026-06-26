@@ -59,11 +59,8 @@
   }
   .brand{display:flex;align-items:center;gap:11px;margin-right:auto}
   .brand-mark{
-    width:30px;height:30px;border-radius:7px;background:var(--mx-red);
-    display:flex;align-items:center;justify-content:center;flex:0 0 auto;
-  }
-  .brand-mark span{
-    color:#fff;font-weight:800;font-size:16px;letter-spacing:.5px;line-height:1;
+    width:30px;height:30px;border-radius:7px;flex:0 0 auto;
+    display:block;object-fit:cover;
   }
   .brand h1{font-size:16px;font-weight:700;margin:0;letter-spacing:-.2px}
   .brand p{font-size:11px;margin:1px 0 0;color:var(--grey);letter-spacing:.3px;text-transform:uppercase}
@@ -333,7 +330,7 @@
 <header>
   <div class="header-inner">
     <div class="brand">
-      <div class="brand-mark"><span>M</span></div>
+    <img class="brand-mark" src="./icon-192.png" alt="Observation Tracker">
       <div>
         <h1>Observation Tracker</h1>
         <p>Local &middot; private &middot; no cloud</p>
@@ -925,7 +922,7 @@ const App = {
 
     let html=`<div class="card">
       <h2>Equity sample</h2>
-      <p class="sub">Draw a random third of ${esc(c.name)} (${size} of ${n}) and leave a quick note on each — a deliberate counter to squeaky-wheel bias. Runs only when you press the button, never automatically.</p>
+      <p class="sub">Draw a random third (rounded up) of the class ${esc(c.name)} (${size} of ${n}) and leave a quick note on each.</p>
       <div class="row" style="margin-bottom:11px">
         <input type="date" class="text-in" id="sampleDate" style="width:auto" max="${this.todayStr()}" value="${this.ui.sampleDate||this.todayStr()}" onchange="App.ui.sampleDate=this.value">
         <label class="check-row"><input type="checkbox" id="sampleWeight" ${this.ui.sampleWeight?'checked':''} onchange="App.ui.sampleWeight=this.checked"> Favor students I've observed least</label>
