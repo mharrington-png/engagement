@@ -1,6 +1,6 @@
 /* Observation Tracker service worker
    Bump CACHE when you change index.html so clients pick up the update. */
-const CACHE = 'obs-tracker-v5';
+const CACHE = 'obs-tracker-v6';
 const ASSETS = [
   './',
   './index.html',
