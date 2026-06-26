@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Observation Tracker</title>
+<meta name="description" content="Local, private classroom engagement and behavior tracking. No data leaves this device.">
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#cf003d">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Engagement">
+<style>
+  :root{
+    --mx-red:#cf003d;
+    --mx-red-soft:#fbe5eb;
+    --ink:#1a1a1c;
+    --paper:#ffffff;
+    --surface:#f6f6f7;
+    --surface-2:#eeeef0;
+    --line:#e2e2e5;
+    --grey:#6b6b72;
+    --grey-soft:#9a9aa1;
+    /* data semantics only — not brand chrome */
+    --pos:#1f8a5b;
+    --pos-soft:#e6f4ed;
+    --neg:var(--mx-red);
+    --neg-soft:var(--mx-red-soft);
+    --neu:#6b6b72;
+    --neu-soft:#eeeef0;
+    --radius:10px;
+    --shadow:0 1px 2px rgba(0,0,0,.06), 0 8px 24px rgba(0,0,0,.05);
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:var(--font);
+    color:var(--ink);
+    background:var(--surface);
+    line-height:1.45;
+    -webkit-font-smoothing:antialiased;
+  }
+  button{font-family:inherit;cursor:pointer}
+  input,select,textarea{font-family:inherit;font-size:14px}
+
+  /* ---------- Header ---------- */
+  header{
+    background:var(--paper);
+    border-bottom:1px solid var(--line);
+    position:sticky;top:0;z-index:20;
+  }
+  .header-inner{
+    max-width:1100px;margin:0 auto;padding:14px 20px;
+    display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+  }
+  .brand{display:flex;align-items:center;gap:11px;margin-right:auto}
+  .brand-mark{
+    width:30px;height:30px;border-radius:7px;background:var(--mx-red);
+    display:flex;align-items:center;justify-content:center;flex:0 0 auto;
+  }
+  .brand-mark span{
+    color:#fff;font-weight:800;font-size:16px;letter-spacing:.5px;line-height:1;
+  }
+  .brand h1{font-size:16px;font-weight:700;margin:0;letter-spacing:-.2px}
+  .brand p{font-size:11px;margin:1px 0 0;color:var(--grey);letter-spacing:.3px;text-transform:uppercase}
+
+  .class-picker{display:flex;align-items:center;gap:8px}
+  .class-picker select{
+    padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);
+    color:var(--ink);min-width:160px;max-width:240px;
+  }
+  .icon-btn{
+    border:1px solid var(--line);background:var(--paper);color:var(--ink);
+    width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+    font-size:18px;line-height:1;padding:0;
+  }
+  .icon-btn:hover{background:var(--surface)}
+
+  /* ---------- Tabs ---------- */
+  nav.tabs{
+    max-width:1100px;margin:0 auto;padding:0 20px;
+    display:flex;gap:2px;
+  }
+  nav.tabs button{
+    border:none;background:none;padding:11px 14px 13px;color:var(--grey);
+    font-size:13.5px;font-weight:600;border-bottom:2px solid transparent;letter-spacing:.1px;
+  }
+  nav.tabs button:hover{color:var(--ink)}
+  nav.tabs button.active{color:var(--mx-red);border-bottom-color:var(--mx-red)}
+
+  /* ---------- Layout ---------- */
+  main{max-width:1100px;margin:0 auto;padding:22px 20px 80px}
+  .view{display:none;animation:fade .18s ease}
+  .view.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  .card{
+    background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);
+    padding:18px;margin-bottom:16px;box-shadow:var(--shadow);
+  }
+  .card h2{font-size:14px;font-weight:700;margin:0 0 3px;letter-spacing:-.1px}
+  .card .sub{font-size:12.5px;color:var(--grey);margin:0 0 14px}
+  .section-eyebrow{
+    font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;
+    color:var(--grey-soft);margin:0 0 10px;
+  }
+
+  /* ---------- Buttons ---------- */
+  .btn{
+    border:1px solid var(--line);background:var(--paper);color:var(--ink);
+    padding:9px 14px;border-radius:8px;font-size:13.5px;font-weight:600;
+  }
+  .btn:hover{background:var(--surface)}
+  .btn-primary{background:var(--mx-red);border-color:var(--mx-red);color:#fff}
+  .btn-primary:hover{background:#b30035}
+  .btn-ghost{border-color:transparent;background:transparent;color:var(--grey)}
+  .btn-ghost:hover{background:var(--surface);color:var(--ink)}
+  .btn-danger{color:var(--mx-red);border-color:var(--mx-red)}
+  .btn-danger:hover{background:var(--mx-red-soft)}
+  .btn-sm{padding:6px 10px;font-size:12.5px}
+
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .text-in{
+    padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);
+    color:var(--ink);width:100%;
+  }
+  .text-in:focus{outline:2px solid var(--mx-red);outline-offset:-1px;border-color:var(--mx-red)}
+  textarea.text-in{resize:vertical;min-height:54px;line-height:1.4}
+
+  /* ---------- Log view ---------- */
+  .student-grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+  .student-chip{
+    border:1px solid var(--line);background:var(--paper);color:var(--ink);
+    padding:9px 13px;border-radius:20px;font-size:13.5px;font-weight:600;position:relative;
+  }
+  .student-chip:hover{border-color:var(--grey-soft)}
+  .student-chip.selected{background:var(--mx-red);border-color:var(--mx-red);color:#fff}
+  .student-chip .mini-count{
+    font-size:10.5px;font-weight:700;opacity:.7;margin-left:6px;
+  }
+
+  .tag-section{margin-top:6px}
+  .tag-group-label{
+    display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:700;
+    text-transform:uppercase;letter-spacing:.7px;color:var(--grey);margin:14px 0 8px;
+  }
+  .dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+  .dot.pos{background:var(--pos)} .dot.neg{background:var(--neg)} .dot.neu{background:var(--neu)}
+  .tag-chips{display:flex;flex-wrap:wrap;gap:8px}
+  .tag-chip{
+    border:1px solid var(--line);background:var(--paper);color:var(--ink);
+    padding:8px 13px;border-radius:8px;font-size:13px;font-weight:600;transition:transform .05s;
+  }
+  .tag-chip:disabled{opacity:.4;cursor:not-allowed}
+  .tag-chip.pos:not(:disabled):hover{background:var(--pos-soft);border-color:var(--pos)}
+  .tag-chip.neg:not(:disabled):hover{background:var(--neg-soft);border-color:var(--neg)}
+  .tag-chip.neu:not(:disabled):hover{background:var(--neu-soft);border-color:var(--grey-soft)}
+  .tag-chip:not(:disabled):active{transform:scale(.96)}
+
+  .log-hint{
+    font-size:12.5px;color:var(--grey);background:var(--surface);
+    border:1px dashed var(--line);border-radius:8px;padding:9px 12px;margin-top:4px;
+  }
+  .log-hint b{color:var(--ink)}
+  .newtag-inline{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line)}
+  .date-chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--paper);border-radius:7px;padding:3px 8px;cursor:pointer;transition:border-color .12s}
+  .date-chip:hover{border-color:var(--mx-red)}
+  .date-chip .cal{font-size:12px;opacity:.65;line-height:1}
+  .date-chip input[type=date]{border:none;background:none;color:var(--ink);font-size:12.5px;font-weight:600;padding:0;margin:0;cursor:pointer;font-family:inherit}
+  .date-chip input[type=date]:focus{outline:none}
+
+  .feed{margin-top:6px}
+  .feed-item{
+    display:flex;align-items:center;gap:11px;padding:9px 2px;border-bottom:1px solid var(--line);
+  }
+  .feed-item:last-child{border-bottom:none}
+  .feed-bar{width:3px;align-self:stretch;border-radius:2px;flex:0 0 auto}
+  .feed-bar.pos{background:var(--pos)} .feed-bar.neg{background:var(--neg)} .feed-bar.neu{background:var(--neu)}
+  .feed-body{flex:1;min-width:0}
+  .feed-name{font-weight:700;font-size:13.5px}
+  .feed-tag{font-size:13px;color:var(--ink)}
+  .feed-note{font-size:12.5px;color:var(--grey);margin-top:1px}
+  .feed-time{font-size:11.5px;color:var(--grey-soft);white-space:nowrap}
+
+  /* ---------- Tables ---------- */
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th{
+    text-align:left;font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;
+    color:var(--grey);padding:8px 10px;border-bottom:2px solid var(--line);cursor:pointer;user-select:none;white-space:nowrap;
+  }
+  th.no-sort{cursor:default}
+  th .arrow{color:var(--mx-red);font-size:10px}
+  td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+  tr:hover td{background:var(--surface)}
+  .name-cell{font-weight:600}
+  .name-cell button{
+    border:none;background:none;color:var(--ink);font-weight:600;font-size:13.5px;
+    padding:0;text-align:left;
+  }
+  .name-cell button:hover{color:var(--mx-red);text-decoration:underline}
+  .count-pill{
+    display:inline-flex;align-items:center;justify-content:center;min-width:26px;
+    padding:2px 8px;border-radius:20px;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;
+  }
+  .count-pill.pos{background:var(--pos-soft);color:var(--pos)}
+  .count-pill.neg{background:var(--neg-soft);color:var(--neg)}
+  .count-pill.neu{background:var(--neu-soft);color:var(--neu)}
+  .count-pill.zero{background:transparent;color:var(--grey-soft)}
+  .muted{color:var(--grey-soft)}
+
+  /* ---------- Semester strip (signature element) ---------- */
+  .strip{
+    position:relative;height:22px;background:var(--surface);border-radius:5px;
+    border:1px solid var(--line);overflow:hidden;min-width:120px;
+  }
+  .strip-mid{position:absolute;left:0;right:0;top:50%;height:1px;background:var(--line)}
+  .strip-mark{
+    position:absolute;top:50%;width:7px;height:7px;border-radius:50%;
+    transform:translate(-50%,-50%);border:1.5px solid var(--paper);
+  }
+  .strip-mark.pos{background:var(--pos)} .strip-mark.neg{background:var(--neg)} .strip-mark.neu{background:var(--neu)}
+
+  /* ---------- Student detail panel ---------- */
+  .detail-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:4px}
+  .detail-head h2{font-size:20px;margin:0}
+  .stat-row{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 18px}
+  .stat{
+    flex:1;min-width:92px;background:var(--surface);border:1px solid var(--line);
+    border-radius:9px;padding:11px 13px;
+  }
+  .stat .n{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+  .stat .l{font-size:11px;color:var(--grey);text-transform:uppercase;letter-spacing:.5px;margin-top:5px}
+  .stat.pos .n{color:var(--pos)} .stat.neg .n{color:var(--neg)}
+
+  .timeline-item{display:flex;gap:11px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .timeline-item:last-child{border-bottom:none}
+  .tl-bar{width:3px;border-radius:2px;flex:0 0 auto}
+  .tl-bar.pos{background:var(--pos)} .tl-bar.neg{background:var(--neg)} .tl-bar.neu{background:var(--neu)}
+  .tl-tag{font-weight:600;font-size:13.5px}
+  .tl-note{font-size:13px;color:var(--grey);margin-top:2px}
+  .tl-time{font-size:11.5px;color:var(--grey-soft);margin-top:2px}
+
+  /* ---------- Tags manager ---------- */
+  .tag-edit-row{
+    display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);
+  }
+  .tag-edit-row:last-child{border-bottom:none}
+  .tag-edit-row .tlabel{flex:1;font-weight:600;font-size:13.5px}
+  .sent-select{padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--paper)}
+
+  /* ---------- Misc ---------- */
+  .empty{
+    text-align:center;color:var(--grey);padding:34px 20px;font-size:13.5px;
+  }
+  .empty .big{font-size:15px;font-weight:600;color:var(--ink);margin-bottom:4px}
+  .filter-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+  .filter-bar select,.filter-bar input{padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:var(--paper)}
+  .pill-toggle{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .pill-toggle button{border:none;background:var(--paper);padding:7px 12px;font-size:12.5px;font-weight:600;color:var(--grey)}
+  .pill-toggle button.on{background:var(--mx-red);color:#fff}
+  .toast{
+    position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:var(--ink);color:#fff;padding:11px 18px;border-radius:10px;font-size:13.5px;font-weight:600;
+    opacity:0;pointer-events:none;transition:.25s;z-index:50;display:flex;align-items:center;gap:14px;box-shadow:var(--shadow);
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast button{background:none;border:none;color:#fff;text-decoration:underline;font-weight:700;font-size:13px}
+  .footnote{font-size:11.5px;color:var(--grey-soft);text-align:center;margin-top:18px;line-height:1.6}
+  /* ---------- Equity sampler ---------- */
+  .sample-card{border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px;background:var(--paper);transition:opacity .2s}
+  .sample-card.done{opacity:.5}
+  .sample-head{display:flex;align-items:center;gap:10px}
+  .sample-name{font-weight:700;font-size:15px;flex:1}
+  .sample-badge{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;padding:3px 9px;border-radius:20px}
+  .sample-badge.pending{background:var(--surface-2);color:var(--grey)}
+  .sample-badge.logged{background:var(--pos-soft);color:var(--pos)}
+  .sample-badge.skipped{background:var(--neu-soft);color:var(--neu)}
+  .sample-progress{font-weight:700;font-variant-numeric:tabular-nums;font-size:13.5px;color:var(--grey)}
+  .check-row{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--grey);font-weight:600}
+  .check-row input{width:16px;height:16px;accent-color:var(--mx-red)}
+
+  /* ---------- Printable report ---------- */
+  .report-sheet{max-width:860px}
+  .report-title{font-size:22px;font-weight:800;margin:0;letter-spacing:-.3px}
+  .report-sub{font-size:13px;color:var(--grey);margin:3px 0 0}
+  .report-legend{display:flex;gap:16px;font-size:11.5px;color:var(--grey);margin:10px 0 0}
+  .report-legend span{display:inline-flex;align-items:center;gap:5px}
+  .r-dot{display:inline-block;width:8px;height:8px;border-radius:50%;vertical-align:middle}
+  .report-table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}
+  .report-table th{text-align:left;font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--grey);padding:6px 8px;border-bottom:1.5px solid var(--ink)}
+  .report-table td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  .report-table tr{break-inside:avoid}
+  .r-date{white-space:nowrap;color:var(--grey);font-variant-numeric:tabular-nums;width:104px}
+  .r-tag{font-weight:600;width:188px}
+
+  /* ---------- Engagement-dimension breakdown ---------- */
+  .dim-help{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--grey);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:11px 13px;margin:0 0 16px;line-height:1.4}
+  .dim-help b{color:var(--ink)}
+  .dim-help i{color:var(--grey);font-style:italic}
+  .dim-row{display:flex;align-items:center;gap:11px;padding:8px 0;border-bottom:1px solid var(--line)}
+  .dim-row:last-child{border-bottom:none}
+  .dim-name{font-size:13px;font-weight:600;width:96px;flex:0 0 auto}
+  .dim-bar{flex:1;height:7px;background:var(--surface-2);border-radius:4px;overflow:hidden;min-width:40px}
+  .dim-fill{height:100%;background:var(--ink);opacity:.5;border-radius:4px;transition:width .2s}
+  .dim-counts{display:flex;gap:4px;align-items:center;flex:0 0 auto;min-width:84px;justify-content:flex-end}
+
+  @media print{
+    body{background:#fff}
+    header, nav.tabs, .footnote, .no-print{display:none !important}
+    main{max-width:none;padding:0}
+    .view{display:none !important}
+    .view.active{display:block !important}
+    .card{box-shadow:none;border:none;padding:0;margin:0 0 14px}
+    .report-sheet{max-width:none}
+    .stat-row{margin:10px 0}
+    .strip,.strip-mark,.count-pill,.r-dot,.stat,.dot,.strip-mid,.dim-fill,.dim-bar{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .report-table tr,.stat{break-inside:avoid}
+  }
+
+  @media (max-width:600px){
+    .header-inner{padding:12px 14px}
+    main{padding:18px 14px 80px}
+    .class-picker select{min-width:120px}
+    .stat{min-width:74px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-mark"><span>M</span></div>
+      <div>
+        <h1>Observation Tracker</h1>
+        <p>Local &middot; private &middot; no cloud</p>
+      </div>
+    </div>
+    <div class="class-picker">
+      <select id="classSelect" onchange="App.switchClass(this.value)" aria-label="Active class"></select>
+      <button class="icon-btn" title="Manage classes" onclick="App.openClassManager()">&#9881;</button>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button data-view="log" class="active" onclick="App.go('log')">Log</button>
+    <button data-view="sample" onclick="App.go('sample')">Sample</button>
+    <button data-view="students" onclick="App.go('students')">Students</button>
+    <button data-view="overview" onclick="App.go('overview')">Overview</button>
+    <button data-view="tags" onclick="App.go('tags')">Tags</button>
+    <button data-view="data" onclick="App.go('data')">Data</button>
+  </nav>
+</header>
+
+<main>
+  <!-- LOG -->
+  <section class="view active" id="view-log"></section>
+  <!-- SAMPLE -->
+  <section class="view" id="view-sample"></section>
+  <!-- STUDENTS -->
+  <section class="view" id="view-students"></section>
+  <!-- OVERVIEW -->
+  <section class="view" id="view-overview"></section>
+  <!-- TAGS -->
+  <section class="view" id="view-tags"></section>
+  <!-- DATA -->
+  <section class="view" id="view-data"></section>
+  <p class="footnote">
+    Everything you enter is stored only in this browser, on this device.<br>
+    Nothing is sent anywhere. Use the Data tab to back up or move your records.
+  </p>
+</main>
+
+<div class="toast" id="toast"><span id="toastMsg"></span><button id="toastAction" style="display:none"></button></div>
+
+<script>
+"use strict";
+const STORE_KEY = "mxschool_obs_tracker_v1";
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id'+Date.now()+Math.random().toString(36).slice(2));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const DEFAULT_TAGS = [
+  {label:"Strong contribution", sent:"pos", dim:"behavioral"},
+  {label:"Led the group", sent:"pos", dim:"behavioral"},
+  {label:"Helped a peer", sent:"pos", dim:"behavioral"},
+  {label:"Asked a sharp question", sent:"pos", dim:"cognitive"},
+  {label:"Persisted through struggle", sent:"pos", dim:"cognitive"},
+  {label:"Came prepared", sent:"pos", dim:"behavioral"},
+  {label:"Resisted group work", sent:"neg", dim:"behavioral"},
+  {label:"Off-task", sent:"neg", dim:"behavioral"},
+  {label:"Distracted others", sent:"neg", dim:"behavioral"},
+  {label:"Disengaged", sent:"neg", dim:"emotional"},
+  {label:"Unprepared", sent:"neg", dim:"behavioral"},
+  {label:"Visible enthusiasm", sent:"pos", dim:"emotional"},
+  {label:"Visible frustration", sent:"neg", dim:"emotional"},
+  {label:"Quiet / withdrawn", sent:"neu", dim:"emotional"},
+  {label:"Absent", sent:"neu", dim:null},
+  {label:"Checked in 1:1", sent:"neu", dim:null},
+];
+const DIMS = [["behavioral","Behavioral"],["emotional","Emotional"],["cognitive","Cognitive"]];
+const DIM_LABEL = {behavioral:"Behavioral", emotional:"Emotional", cognitive:"Cognitive"};
+
+const App = {
+  state:null,
+  ui:{view:'log', selectedStudent:null, noteDraft:'', studentDetail:null, overviewSort:{key:'name',dir:1}, overviewFilter:'all', logDate:null, sampleDate:null, sampleWeight:false, reportFor:null},
+  lastUndo:null,
+
+  /* ---------- persistence ---------- */
+  load(){
+    let s=null;
+    try{ s=JSON.parse(localStorage.getItem(STORE_KEY)); }catch(e){}
+    if(!s || !s.classes){
+      const cid=uid();
+      s={ activeClassId:cid,
+          classes:{[cid]:{id:cid,name:"My Class",students:[]}},
+          tags:DEFAULT_TAGS.map(t=>({id:uid(),label:t.label,sent:t.sent,dim:t.dim})),
+          observations:[] };
+    }
+    s.observations.forEach(o=>{ if(!o.date) o.date = App.localDateStr(new Date(o.ts||Date.now())); });
+    // migrate: give existing tags an engagement dimension where the label matches a known default
+    const dimByLabel={}; DEFAULT_TAGS.forEach(t=>{ dimByLabel[t.label]=t.dim; });
+    s.tags.forEach(t=>{ if(t.dim===undefined){ t.dim = (t.label in dimByLabel) ? dimByLabel[t.label] : null; } });
+    this.state=s;
+  },
+  save(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(this.state)); }catch(e){ this.toast("Couldn't save — storage may be full."); } },
+
+  /* ---------- helpers ---------- */
+  activeClass(){ return this.state.classes[this.state.activeClassId]; },
+  classObs(){ const c=this.activeClass(); return this.state.observations.filter(o=>o.classId===c.id); },
+  studentObs(sid){ return this.state.observations.filter(o=>o.studentId===sid).sort((a,b)=> b.date.localeCompare(a.date) || b.ts-a.ts); },
+  tagById(id){ return this.state.tags.find(t=>t.id===id); },
+  localDateStr(d){ const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),da=String(d.getDate()).padStart(2,'0'); return `${y}-${m}-${da}`; },
+  todayStr(){ return this.localDateStr(new Date()); },
+  parseDate(ds){ const p=String(ds).split('-').map(Number); return new Date(p[0],p[1]-1,p[2]); },
+  dayMs(o){ return this.parseDate(o.date).getTime(); },
+  fmtDay(ds){
+    const d=this.parseDate(ds), now=new Date();
+    const t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+    const diff=Math.round((t0-d)/86400000);
+    if(diff===0) return 'Today';
+    if(diff===1) return 'Yesterday';
+    if(diff===-1) return 'Tomorrow';
+    return d.toLocaleDateString(undefined,{month:'short',day:'numeric'});
+  },
+  fmtDayFull(ds){ return this.parseDate(ds).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'}); },
+
+  /* ---------- navigation ---------- */
+  go(view){
+    this.ui.view=view;
+    document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    document.getElementById('view-'+view).classList.add('active');
+    if(view!=='students'){ this.ui.studentDetail=null; this.ui.reportFor=null; }
+    this.render();
+  },
+  switchClass(id){ this.state.activeClassId=id; this.ui.selectedStudent=null; this.ui.studentDetail=null; this.ui.reportFor=null; this.save(); this.renderAll(); },
+
+  /* ---------- class management ---------- */
+  openClassManager(){
+    const name=prompt("Add a new class / section (e.g. AP Statistics – B Block).\nLeave blank to cancel:");
+    if(name && name.trim()){
+      const id=uid();
+      this.state.classes[id]={id,name:name.trim(),students:[]};
+      this.state.activeClassId=id; this.ui.selectedStudent=null;
+      this.save(); this.renderAll();
+      this.toast("Class added.");
+    }
+  },
+  renameClass(){
+    const c=this.activeClass();
+    const name=prompt("Rename class:",c.name);
+    if(name && name.trim()){ c.name=name.trim(); this.save(); this.renderAll(); }
+  },
+  deleteClass(){
+    const ids=Object.keys(this.state.classes);
+    if(ids.length<=1){ this.toast("Keep at least one class."); return; }
+    const c=this.activeClass();
+    if(!confirm(`Delete "${c.name}" and all of its observations? This can't be undone.`)) return;
+    this.state.observations=this.state.observations.filter(o=>o.classId!==c.id);
+    delete this.state.classes[c.id];
+    this.state.activeClassId=Object.keys(this.state.classes)[0];
+    this.ui.selectedStudent=null; this.save(); this.renderAll();
+    this.toast("Class deleted.");
+  },
+
+  /* ---------- roster ---------- */
+  addStudent(){
+    const inp=document.getElementById('newStudent');
+    const name=inp.value.trim();
+    if(!name) return;
+    this.activeClass().students.push({id:uid(),name});
+    inp.value=''; this.save(); this.renderLog(); this.renderStudents();
+    inp.focus();
+  },
+  bulkAdd(){
+    const ta=document.getElementById('bulkRoster');
+    const lines=ta.value.split('\n').map(l=>l.trim()).filter(Boolean);
+    if(!lines.length) return;
+    lines.forEach(n=>this.activeClass().students.push({id:uid(),name:n}));
+    ta.value=''; this.save(); this.renderStudents(); this.renderLog();
+    this.toast(lines.length+" student"+(lines.length>1?"s":"")+" added.");
+  },
+  removeStudent(sid){
+    const s=this.activeClass().students.find(x=>x.id===sid);
+    const count=this.studentObs(sid).length;
+    let msg=`Remove ${s.name} from the roster?`;
+    if(count) msg+=`\nThis also deletes their ${count} observation${count>1?'s':''}.`;
+    if(!confirm(msg)) return;
+    this.activeClass().students=this.activeClass().students.filter(x=>x.id!==sid);
+    this.state.observations=this.state.observations.filter(o=>o.studentId!==sid);
+    if(this.ui.selectedStudent===sid) this.ui.selectedStudent=null;
+    if(this.ui.studentDetail===sid) this.ui.studentDetail=null;
+    this.save(); this.renderAll();
+  },
+
+  /* ---------- logging ---------- */
+  selectStudent(sid){
+    this.ui.selectedStudent = (this.ui.selectedStudent===sid)?null:sid;
+    this.renderLog();
+  },
+  logObs(tagId){
+    const sid=this.ui.selectedStudent;
+    if(!sid){ this.toast("Pick a student first."); return; }
+    const noteEl=document.getElementById('noteField');
+    const note=noteEl?noteEl.value.trim():'';
+    const dEl=document.getElementById('logDate');
+    const date=(dEl&&dEl.value)?dEl.value:(this.ui.logDate||this.todayStr());
+    this.ui.logDate=date;
+    const o={id:uid(),classId:this.activeClass().id,studentId:sid,tagId,note,date,ts:Date.now()};
+    this.state.observations.push(o);
+    this.lastUndo=o.id;
+    this.save();
+    const s=this.activeClass().students.find(x=>x.id===sid);
+    const tag=this.tagById(tagId);
+    this.ui.selectedStudent=null;
+    this.renderLog();
+    const when=(date===this.todayStr())?'':` · ${this.fmtDay(date)}`;
+    this.toast(`Logged: ${s.name} — ${tag.label}${when}`, "Undo", ()=>this.undoLast());
+  },
+  quickAddTag(){
+    if(!this.ui.selectedStudent){ this.toast("Pick a student first."); return; }
+    const inp=document.getElementById('quickTagLabel');
+    const sel=document.getElementById('quickTagSent');
+    const dimSel=document.getElementById('quickTagDim');
+    const label=inp?inp.value.trim():'';
+    if(!label){ this.toast("Type a tag name first."); if(inp) inp.focus(); return; }
+    const tag={id:uid(),label,sent:sel?sel.value:'neu',dim:(dimSel&&dimSel.value)?dimSel.value:null};
+    this.state.tags.push(tag);
+    this.save();
+    this.logObs(tag.id); // logs for the selected student with current note + date, saves it to the library
+  },
+  setObsDate(oid,val){
+    if(!val) return;
+    const o=this.state.observations.find(x=>x.id===oid);
+    if(!o) return;
+    o.date=val; this.save(); this.renderAll();
+  },
+  undoLast(){
+    if(!this.lastUndo) return;
+    this.state.observations=this.state.observations.filter(o=>o.id!==this.lastUndo);
+    this.lastUndo=null; this.save(); this.renderAll();
+  },
+  deleteObs(oid){
+    if(!confirm("Delete this observation?")) return;
+    this.state.observations=this.state.observations.filter(o=>o.id!==oid);
+    this.save(); this.renderAll();
+  },
+
+  /* ---------- tags ---------- */
+  addTag(){
+    const inp=document.getElementById('newTag');
+    const sel=document.getElementById('newTagSent');
+    const dimSel=document.getElementById('newTagDim');
+    const label=inp.value.trim();
+    if(!label) return;
+    this.state.tags.push({id:uid(),label,sent:sel.value,dim:(dimSel&&dimSel.value)?dimSel.value:null});
+    inp.value=''; this.save(); this.renderTags(); this.renderLog();
+    inp.focus();
+  },
+  updateTagSent(id,sent){ const t=this.tagById(id); if(t){t.sent=sent; this.save(); this.renderLog();} },
+  updateTagDim(id,dim){ const t=this.tagById(id); if(t){ t.dim = dim||null; this.save(); this.renderAll(); } },
+
+  /* ---------- engagement-dimension analysis ---------- */
+  dimBreakdown(obs){
+    const out={behavioral:{n:0,pos:0,neg:0,neu:0}, emotional:{n:0,pos:0,neg:0,neu:0}, cognitive:{n:0,pos:0,neg:0,neu:0}, none:{n:0,pos:0,neg:0,neu:0}};
+    obs.forEach(o=>{ const t=this.tagById(o.tagId); const dim=(t&&t.dim)?t.dim:'none'; const sent=t?t.sent:'neu'; out[dim].n++; out[dim][sent]++; });
+    return out;
+  },
+  dimBreakdownHTML(obs){
+    const b=this.dimBreakdown(obs);
+    const total=obs.length||1;
+    const order=DIMS.slice();
+    if(b.none.n) order.push(["none","Unassigned"]);
+    return order.map(([k,label])=>{
+      const d=b[k];
+      const pct=d.n? Math.max(Math.round(d.n/total*100),4):0;
+      const pills=[
+        d.pos?`<span class="count-pill pos">${d.pos}</span>`:'',
+        d.neg?`<span class="count-pill neg">${d.neg}</span>`:'',
+        d.neu?`<span class="count-pill neu">${d.neu}</span>`:'',
+        d.n===0?'<span class="muted">—</span>':''
+      ].join('');
+      return `<div class="dim-row">
+        <div class="dim-name">${label}</div>
+        <div class="dim-bar"><div class="dim-fill" style="width:${pct}%"></div></div>
+        <div class="dim-counts">${pills}</div>
+      </div>`;
+    }).join('');
+  },
+  renameTag(id){
+    const t=this.tagById(id);
+    const label=prompt("Rename tag:",t.label);
+    if(label && label.trim()){ t.label=label.trim(); this.save(); this.renderTags(); this.renderLog(); }
+  },
+  removeTag(id){
+    const used=this.state.observations.filter(o=>o.tagId===id).length;
+    let msg="Delete this tag?";
+    if(used) msg+=`\n${used} existing observation${used>1?'s':''} use it and will be removed.`;
+    if(!confirm(msg)) return;
+    this.state.tags=this.state.tags.filter(t=>t.id!==id);
+    this.state.observations=this.state.observations.filter(o=>o.tagId!==id);
+    this.save(); this.renderAll();
+  },
+
+  /* ---------- semester strip ---------- */
+  stripHTML(obs){
+    if(!obs.length) return '<div class="strip"><div class="strip-mid"></div></div>';
+    const times=obs.map(o=>this.dayMs(o));
+    let min=Math.min(...times), max=Math.max(...times);
+    const span=(max-min)||1;
+    let marks=obs.map(o=>{
+      const x=obs.length===1?50:((this.dayMs(o)-min)/span)*92+4;
+      const t=this.tagById(o.tagId);
+      return `<div class="strip-mark ${t?t.sent:'neu'}" style="left:${x.toFixed(1)}%" title="${esc(t?t.label:'')} — ${esc(this.fmtDayFull(o.date))}"></div>`;
+    }).join('');
+    return `<div class="strip"><div class="strip-mid"></div>${marks}</div>`;
+  },
+
+  /* ---------- RENDER: LOG ---------- */
+  renderLog(){
+    const c=this.activeClass();
+    const el=document.getElementById('view-log');
+    if(!c.students.length){
+      el.innerHTML=`<div class="card"><div class="empty">
+        <div class="big">No students yet</div>
+        Add your roster on the <b>Students</b> tab, then come back here to log observations.
+        <div style="margin-top:14px"><button class="btn btn-primary" onclick="App.go('students')">Add students</button></div>
+      </div></div>`;
+      return;
+    }
+    const sel=this.ui.selectedStudent;
+    const studentChips=c.students.map(s=>{
+      const n=this.studentObs(s.id).length;
+      return `<button class="student-chip ${sel===s.id?'selected':''}" onclick="App.selectStudent('${s.id}')">
+        ${esc(s.name)}${n?`<span class="mini-count">${n}</span>`:''}</button>`;
+    }).join('');
+
+    const groups=[['pos','Strengths'],['neg','Concerns'],['neu','Neutral']];
+    const tagSections=groups.map(([sent,label])=>{
+      const tags=this.state.tags.filter(t=>t.sent===sent);
+      if(!tags.length) return '';
+      const chips=tags.map(t=>`<button class="tag-chip ${sent}" ${sel?'':'disabled'} onclick="App.logObs('${t.id}')">${esc(t.label)}</button>`).join('');
+      return `<div class="tag-section">
+        <div class="tag-group-label"><span class="dot ${sent}"></span>${label}</div>
+        <div class="tag-chips">${chips}</div></div>`;
+    }).join('');
+
+    const selName = sel ? esc(c.students.find(s=>s.id===sel).name) : null;
+    const feed=this.classObs().sort((a,b)=> b.date.localeCompare(a.date) || b.ts-a.ts).slice(0,12);
+    const feedHTML=feed.length? feed.map(o=>{
+      const s=c.students.find(x=>x.id===o.studentId);
+      const t=this.tagById(o.tagId);
+      if(!s||!t) return '';
+      return `<div class="feed-item">
+        <div class="feed-bar ${t.sent}"></div>
+        <div class="feed-body">
+          <span class="feed-name">${esc(s.name)}</span> &middot; <span class="feed-tag">${esc(t.label)}</span>
+          ${o.note?`<div class="feed-note">${esc(o.note)}</div>`:''}
+        </div>
+        <label class="date-chip" title="Tap to change the date">
+          <span class="cal">&#128197;</span>
+          <input type="date" value="${o.date}" max="${this.todayStr()}" onclick="if(this.showPicker)this.showPicker()" onchange="App.setObsDate('${o.id}',this.value)">
+        </label>
+        <button class="icon-btn btn-sm" title="Delete" style="width:30px;height:30px;border:none" onclick="App.deleteObs('${o.id}')">&times;</button>
+      </div>`;
+    }).join('') : '<div class="empty">No observations logged yet today.</div>';
+
+    el.innerHTML=`
+      <div class="card">
+        <h2>Quick log</h2>
+        <p class="sub">${esc(c.name)} &middot; ${c.students.length} student${c.students.length>1?'s':''}</p>
+        <div class="section-eyebrow">1 &middot; Tap a student</div>
+        <div class="student-grid">${studentChips}</div>
+        ${ sel ? `
+          <div class="section-eyebrow" style="margin-top:18px">2 &middot; Date &amp; note</div>
+          <div class="row" style="margin-bottom:9px">
+            <input type="date" class="text-in" id="logDate" style="width:auto" max="${this.todayStr()}" value="${this.ui.logDate||this.todayStr()}" onchange="App.ui.logDate=this.value">
+            <button class="btn btn-sm" onclick="document.getElementById('logDate').value=App.todayStr();App.ui.logDate=App.todayStr()">Today</button>
+            <span class="muted" style="font-size:12px">Defaults to today — change it to back-date a note.</span>
+          </div>
+          <textarea class="text-in" id="noteField" placeholder="Context for ${selName} — e.g. wouldn't join the stations activity, sat out twice…">${esc(this.ui.noteDraft||'')}</textarea>
+          <div class="section-eyebrow" style="margin-top:18px">3 &middot; Tap a behavior to log it for ${selName}</div>
+          ${tagSections}
+          <div class="newtag-inline">
+            <div class="tag-group-label" style="margin-top:0"><span style="font-size:15px;line-height:1">+</span>&nbsp;New tag</div>
+            <div class="row">
+              <input class="text-in" id="quickTagLabel" placeholder="Describe the behavior…" style="flex:1;min-width:150px" onkeydown="if(event.key==='Enter')App.quickAddTag()">
+              <select class="sent-select" id="quickTagSent">
+                <option value="neu" selected>Neutral</option>
+                <option value="pos">Strength</option>
+                <option value="neg">Concern</option>
+              </select>
+              <select class="sent-select" id="quickTagDim" title="Engagement dimension">
+                <option value="" selected>— dimension</option>
+                <option value="behavioral">Behavioral</option>
+                <option value="emotional">Emotional</option>
+                <option value="cognitive">Cognitive</option>
+              </select>
+              <button class="btn btn-primary btn-sm" onclick="App.quickAddTag()">Add &amp; log</button>
+            </div>
+            <p class="sub" style="margin:7px 0 0">Logs it for ${selName} now and saves it to your tag library for reuse.</p>
+          </div>
+        ` : `<div class="log-hint">Select a student above, then tap a behavior to log it. You can set the date, add a note, or create a new tag on the fly.</div>
+          <div style="opacity:.5;pointer-events:none">${tagSections}</div>`}
+      </div>
+      <div class="card">
+        <h2>Recent activity</h2>
+        <p class="sub">Most recent observations across ${esc(c.name)}.</p>
+        <div class="feed">${feedHTML}</div>
+      </div>`;
+
+    if(sel){
+      const nf=document.getElementById('noteField');
+      nf.addEventListener('input',e=>this.ui.noteDraft=e.target.value);
+      this.ui.noteDraft='';
+      nf.value='';
+    }
+  },
+
+  /* ---------- RENDER: STUDENTS ---------- */
+  renderStudents(){
+    const el=document.getElementById('view-students');
+    if(this.ui.reportFor){ this.renderReport(); return; }
+    if(this.ui.studentDetail){ this.renderStudentDetail(); return; }
+    const c=this.activeClass();
+    const rows=c.students.map(s=>{
+      const obs=this.studentObs(s.id);
+      const pos=obs.filter(o=>{const t=this.tagById(o.tagId);return t&&t.sent==='pos';}).length;
+      const neg=obs.filter(o=>{const t=this.tagById(o.tagId);return t&&t.sent==='neg';}).length;
+      const last=obs[0]?this.fmtDay(obs[0].date):'<span class="muted">—</span>';
+      return `<tr>
+        <td class="name-cell"><button onclick="App.openStudent('${s.id}')">${esc(s.name)}</button></td>
+        <td>${this.stripHTML(obs.slice().reverse())}</td>
+        <td><span class="count-pill ${pos?'pos':'zero'}">${pos}</span></td>
+        <td><span class="count-pill ${neg?'neg':'zero'}">${neg}</span></td>
+        <td>${last}</td>
+        <td style="text-align:right"><button class="btn-ghost btn-sm" style="border:none" onclick="App.removeStudent('${s.id}')" title="Remove">&times;</button></td>
+      </tr>`;
+    }).join('');
+
+    el.innerHTML=`
+      <div class="card">
+        <h2>Roster — ${esc(c.name)}</h2>
+        <p class="sub">Add students one at a time, or paste a list.</p>
+        <div class="row">
+          <input class="text-in" id="newStudent" placeholder="Student name" style="flex:1;min-width:180px"
+            onkeydown="if(event.key==='Enter')App.addStudent()">
+          <button class="btn btn-primary" onclick="App.addStudent()">Add</button>
+        </div>
+        <details style="margin-top:12px">
+          <summary style="cursor:pointer;font-size:13px;color:var(--grey);font-weight:600">Paste a whole list at once</summary>
+          <textarea class="text-in" id="bulkRoster" placeholder="One name per line" style="margin-top:8px;min-height:90px"></textarea>
+          <button class="btn btn-sm" style="margin-top:8px" onclick="App.bulkAdd()">Add all</button>
+        </details>
+      </div>
+      ${ c.students.length ? `
+      <div class="card">
+        <h2>${c.students.length} student${c.students.length>1?'s':''}</h2>
+        <p class="sub">Tap a name for the full timeline. The strip shows each student's term at a glance.</p>
+        <div style="overflow-x:auto">
+        <table>
+          <thead><tr>
+            <th class="no-sort">Name</th>
+            <th class="no-sort">Semester strip</th>
+            <th class="no-sort">Strengths</th>
+            <th class="no-sort">Concerns</th>
+            <th class="no-sort">Last</th>
+            <th class="no-sort"></th>
+          </tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+        </div>
+      </div>` : '' }`;
+  },
+  openStudent(sid){ this.ui.studentDetail=sid; this.go('students'); },
+  closeStudent(){ this.ui.studentDetail=null; this.renderStudents(); },
+  renderStudentDetail(){
+    const el=document.getElementById('view-students');
+    const c=this.activeClass();
+    const s=c.students.find(x=>x.id===this.ui.studentDetail);
+    if(!s){ this.ui.studentDetail=null; this.renderStudents(); return; }
+    const obs=this.studentObs(s.id);
+    const pos=obs.filter(o=>{const t=this.tagById(o.tagId);return t&&t.sent==='pos';}).length;
+    const neg=obs.filter(o=>{const t=this.tagById(o.tagId);return t&&t.sent==='neg';}).length;
+    const neu=obs.length-pos-neg;
+
+    // tag frequency
+    const freq={};
+    obs.forEach(o=>{const t=this.tagById(o.tagId); if(t)freq[t.label]=(freq[t.label]||0)+1;});
+    const freqRows=Object.entries(freq).sort((a,b)=>b[1]-a[1]).map(([l,n])=>
+      `<div class="row" style="justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line)">
+        <span style="font-size:13.5px">${esc(l)}</span><span class="count-pill neu">${n}</span></div>`).join('');
+
+    const timeline=obs.map(o=>{
+      const t=this.tagById(o.tagId);
+      return `<div class="timeline-item">
+        <div class="tl-bar ${t?t.sent:'neu'}"></div>
+        <div style="flex:1">
+          <div class="tl-tag">${esc(t?t.label:'(deleted tag)')}</div>
+          ${o.note?`<div class="tl-note">${esc(o.note)}</div>`:''}
+          <div class="tl-time" style="display:flex;align-items:center;gap:8px;margin-top:5px">
+            <span class="muted">${this.fmtDay(o.date)}</span>
+            <label class="date-chip" title="Tap to change the date">
+              <span class="cal">&#128197;</span>
+              <input type="date" value="${o.date}" max="${this.todayStr()}" onclick="if(this.showPicker)this.showPicker()" onchange="App.setObsDate('${o.id}',this.value)">
+            </label>
+          </div>
+        </div>
+        <button class="icon-btn btn-sm" style="width:30px;height:30px;border:none" title="Delete" onclick="App.deleteObs('${o.id}')">&times;</button>
+      </div>`;
+    }).join('');
+
+    el.innerHTML=`
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:12px">
+          <button class="btn-ghost btn-sm" onclick="App.closeStudent()">&larr; All students</button>
+          <button class="btn btn-sm" onclick="App.openReport('${s.id}')">Printable summary</button>
+        </div>
+        <div class="detail-head"><h2>${esc(s.name)}</h2><span class="muted">${esc(c.name)}</span></div>
+        <div class="stat-row">
+          <div class="stat"><div class="n">${obs.length}</div><div class="l">Total notes</div></div>
+          <div class="stat pos"><div class="n">${pos}</div><div class="l">Strengths</div></div>
+          <div class="stat neg"><div class="n">${neg}</div><div class="l">Concerns</div></div>
+          <div class="stat"><div class="n">${neu}</div><div class="l">Neutral</div></div>
+        </div>
+        <div class="section-eyebrow">Semester at a glance</div>
+        ${this.stripHTML(obs.slice().reverse())}
+        ${ obs.length ? `<div class="section-eyebrow" style="margin-top:20px">By engagement dimension <span class="muted" style="font-weight:600;text-transform:none;letter-spacing:0">· Fredricks</span></div>${this.dimBreakdownHTML(obs)}` : '' }
+        ${ Object.keys(freq).length ? `<div class="section-eyebrow" style="margin-top:20px">Most frequent</div>${freqRows}`:'' }
+      </div>
+      <div class="card">
+        <h2>Timeline</h2>
+        <p class="sub">Every observation, newest first.</p>
+        ${obs.length? timeline : '<div class="empty">No observations yet. Log some from the <b>Log</b> tab.</div>'}
+      </div>`;
+  },
+
+  /* ---------- EQUITY SAMPLER ---------- */
+  drawSample(){
+    const c=this.activeClass();
+    const n=c.students.length;
+    if(!n){ this.toast("Add students first."); return; }
+    const size=Math.max(1, Math.ceil(n/3));
+    const dEl=document.getElementById('sampleDate');
+    const date=(dEl&&dEl.value)?dEl.value:(this.ui.sampleDate||this.todayStr());
+    this.ui.sampleDate=date;
+    const wEl=document.getElementById('sampleWeight');
+    const weight=wEl?wEl.checked:this.ui.sampleWeight;
+    this.ui.sampleWeight=weight;
+    let chosen=[];
+    if(weight){
+      let items=c.students.map(s=>({id:s.id, w:1/(this.studentObs(s.id).length+1)}));
+      for(let k=0;k<size && items.length;k++){
+        const total=items.reduce((a,b)=>a+b.w,0);
+        let r=Math.random()*total, idx=items.length-1;
+        for(let i=0;i<items.length;i++){ r-=items[i].w; if(r<=0){ idx=i; break; } }
+        chosen.push(items[idx].id); items.splice(idx,1);
+      }
+    } else {
+      let pool=c.students.map(s=>s.id);
+      for(let i=pool.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=pool[i];pool[i]=pool[j];pool[j]=t; }
+      chosen=pool.slice(0,size);
+    }
+    this.state.sample={classId:c.id, date, ids:chosen, logged:[], skipped:[]};
+    this.save(); this.renderSample();
+  },
+  clearSample(){ this.state.sample=null; this.save(); this.renderSample(); },
+  logSample(sid,tagId){
+    const noteEl=document.getElementById('sampleNote-'+sid);
+    const note=noteEl?noteEl.value.trim():'';
+    const date=(this.state.sample&&this.state.sample.date)?this.state.sample.date:this.todayStr();
+    const o={id:uid(),classId:this.activeClass().id,studentId:sid,tagId,note,date,ts:Date.now()};
+    this.state.observations.push(o);
+    this.lastUndo=o.id;
+    if(this.state.sample){
+      if(!this.state.sample.logged.includes(sid)) this.state.sample.logged.push(sid);
+      this.state.sample.skipped=this.state.sample.skipped.filter(x=>x!==sid);
+    }
+    this.save();
+    this.renderSample(); this.renderLog(); this.renderStudents(); this.renderOverview();
+    const st=this.activeClass().students.find(x=>x.id===sid);
+    const tag=this.tagById(tagId);
+    this.toast(`Logged: ${st.name} — ${tag.label}`, "Undo", ()=>{ this.undoLast(); if(this.state.sample){ this.state.sample.logged=this.state.sample.logged.filter(x=>x!==sid); this.save(); } this.renderSample(); });
+  },
+  skipSample(sid){
+    if(this.state.sample && !this.state.sample.skipped.includes(sid)) this.state.sample.skipped.push(sid);
+    this.save(); this.renderSample();
+  },
+  renderSample(){
+    const el=document.getElementById('view-sample');
+    const c=this.activeClass();
+    if(!c.students.length){
+      el.innerHTML=`<div class="card"><div class="empty">
+        <div class="big">No students yet</div>
+        Add your roster on the <b>Students</b> tab, then draw a sample here.
+        <div style="margin-top:14px"><button class="btn btn-primary" onclick="App.go('students')">Add students</button></div>
+      </div></div>`;
+      return;
+    }
+    const n=c.students.length;
+    const size=Math.max(1, Math.ceil(n/3));
+    const sample=(this.state.sample && this.state.sample.classId===c.id)?this.state.sample:null;
+
+    let html=`<div class="card">
+      <h2>Equity sample</h2>
+      <p class="sub">Draw a random third of ${esc(c.name)} (${size} of ${n}) and leave a quick note on each — a deliberate counter to squeaky-wheel bias. Runs only when you press the button, never automatically.</p>
+      <div class="row" style="margin-bottom:11px">
+        <input type="date" class="text-in" id="sampleDate" style="width:auto" max="${this.todayStr()}" value="${this.ui.sampleDate||this.todayStr()}" onchange="App.ui.sampleDate=this.value">
+        <label class="check-row"><input type="checkbox" id="sampleWeight" ${this.ui.sampleWeight?'checked':''} onchange="App.ui.sampleWeight=this.checked"> Favor students I've observed least</label>
+      </div>
+      <div class="row">
+        <button class="btn btn-primary" onclick="App.drawSample()">${sample?'Draw a new sample':'Draw a sample'}</button>
+        ${sample?`<button class="btn" onclick="App.clearSample()">Clear</button>`:''}
+      </div>
+    </div>`;
+
+    if(sample){
+      const doneCount=sample.logged.length+sample.skipped.length;
+      html+=`<div class="card">
+        <div class="row" style="justify-content:space-between">
+          <h2>This sample</h2>
+          <span class="sample-progress">${doneCount} / ${sample.ids.length} done</span>
+        </div>
+        <p class="sub">Drawn for ${this.fmtDay(sample.date)}. Tap a behavior to log it, or skip.</p>`;
+      const groups=[['pos','Strengths'],['neg','Concerns'],['neu','Neutral']];
+      sample.ids.forEach(sid=>{
+        const st=c.students.find(x=>x.id===sid); if(!st) return;
+        const logged=sample.logged.includes(sid), skipped=sample.skipped.includes(sid);
+        const status=logged?'logged':skipped?'skipped':'pending';
+        const prior=this.studentObs(sid).length;
+        html+=`<div class="sample-card ${(logged||skipped)?'done':''}">
+          <div class="sample-head">
+            <span class="sample-name">${esc(st.name)}</span>
+            <span class="sample-badge ${status}">${status}</span>
+          </div>
+          <div class="muted" style="font-size:12px;margin:2px 0 8px">${prior} prior observation${prior===1?'':'s'}</div>`;
+        if(!logged && !skipped){
+          html+=`<textarea class="text-in" id="sampleNote-${sid}" placeholder="Quick note (optional)…" style="min-height:42px;margin-bottom:9px"></textarea>`;
+          html+=groups.map(([sent,label])=>{
+            const tags=this.state.tags.filter(t=>t.sent===sent);
+            if(!tags.length) return '';
+            return `<div class="tag-group-label" style="margin:8px 0 6px"><span class="dot ${sent}"></span>${label}</div>
+              <div class="tag-chips">${tags.map(t=>`<button class="tag-chip ${sent}" onclick="App.logSample('${sid}','${t.id}')">${esc(t.label)}</button>`).join('')}</div>`;
+          }).join('');
+          html+=`<div class="row" style="margin-top:10px"><button class="btn btn-sm btn-ghost" onclick="App.skipSample('${sid}')">Skip — not today</button></div>`;
+        }
+        html+=`</div>`;
+      });
+      if(doneCount===sample.ids.length){
+        html+=`<div class="log-hint" style="margin-top:4px"><b>Sample complete.</b> ${sample.logged.length} logged, ${sample.skipped.length} skipped. Draw a new one anytime.</div>`;
+      }
+      html+=`</div>`;
+    }
+    el.innerHTML=html;
+  },
+
+  /* ---------- PRINTABLE REPORT ---------- */
+  openReport(sid){ this.ui.reportFor=sid; this.go('students'); },
+  closeReport(){ this.ui.reportFor=null; this.renderStudents(); },
+  renderReport(){
+    const el=document.getElementById('view-students');
+    const c=this.activeClass();
+    const s=c.students.find(x=>x.id===this.ui.reportFor);
+    if(!s){ this.ui.reportFor=null; this.renderStudents(); return; }
+    const obs=this.studentObs(s.id).slice().sort((a,b)=> a.date.localeCompare(b.date) || a.ts-b.ts); // chronological
+    const pos=obs.filter(o=>{const t=this.tagById(o.tagId);return t&&t.sent==='pos';}).length;
+    const neg=obs.filter(o=>{const t=this.tagById(o.tagId);return t&&t.sent==='neg';}).length;
+    const neu=obs.length-pos-neg;
+    const span=obs.length? `${this.fmtDayFull(obs[0].date)} – ${this.fmtDayFull(obs[obs.length-1].date)}` : 'No observations recorded yet';
+
+    const freq={};
+    obs.forEach(o=>{const t=this.tagById(o.tagId); if(t){ if(!freq[t.label]) freq[t.label]={n:0,sent:t.sent}; freq[t.label].n++; }});
+    const freqRows=Object.entries(freq).sort((a,b)=>b[1].n-a[1].n).map(([l,v])=>
+      `<tr><td><span class="r-dot" style="background:var(--${v.sent})"></span> ${esc(l)}</td><td style="text-align:right;font-variant-numeric:tabular-nums">${v.n}</td></tr>`).join('');
+
+    const rows=obs.map(o=>{
+      const t=this.tagById(o.tagId);
+      const sent=t?t.sent:'neu';
+      const d=this.parseDate(o.date).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+      return `<tr><td class="r-date">${d}</td>
+        <td class="r-tag"><span class="r-dot" style="background:var(--${sent})"></span> ${esc(t?t.label:'(deleted tag)')}</td>
+        <td>${o.note?esc(o.note):'<span class="muted">—</span>'}</td></tr>`;
+    }).join('');
+
+    el.innerHTML=`
+      <div class="card report-sheet">
+        <div class="no-print row" style="justify-content:space-between;margin-bottom:16px">
+          <button class="btn-ghost btn-sm" onclick="App.closeReport()">&larr; Back</button>
+          <button class="btn btn-primary btn-sm" onclick="window.print()">Print / Save as PDF</button>
+        </div>
+        <h1 class="report-title">Engagement Summary — ${esc(s.name)}</h1>
+        <p class="report-sub">${esc(c.name)} &nbsp;&middot;&nbsp; ${span}</p>
+        <div class="stat-row">
+          <div class="stat"><div class="n">${obs.length}</div><div class="l">Total notes</div></div>
+          <div class="stat pos"><div class="n">${pos}</div><div class="l">Strengths</div></div>
+          <div class="stat neg"><div class="n">${neg}</div><div class="l">Concerns</div></div>
+          <div class="stat"><div class="n">${neu}</div><div class="l">Neutral</div></div>
+        </div>
+        <div class="section-eyebrow">Semester at a glance</div>
+        ${this.stripHTML(obs.slice())}
+        <div class="report-legend">
+          <span><span class="r-dot" style="background:var(--pos)"></span> Strength</span>
+          <span><span class="r-dot" style="background:var(--neg)"></span> Concern</span>
+          <span><span class="r-dot" style="background:var(--neu)"></span> Neutral</span>
+        </div>
+        ${ obs.length ? `<div class="section-eyebrow" style="margin-top:20px">By engagement dimension <span class="muted" style="font-weight:600;text-transform:none;letter-spacing:0">· Fredricks, Blumenfeld &amp; Paris (2004)</span></div>${this.dimBreakdownHTML(obs)}` : '' }
+        ${ Object.keys(freq).length ? `<div class="section-eyebrow" style="margin-top:20px">Themes</div>
+          <table class="report-table"><tbody>${freqRows}</tbody></table>` : '' }
+        <div class="section-eyebrow" style="margin-top:20px">Itemized log</div>
+        <table class="report-table">
+          <thead><tr><th>Date</th><th>Observation</th><th>Note</th></tr></thead>
+          <tbody>${rows || '<tr><td colspan="3" class="muted">No observations recorded.</td></tr>'}</tbody>
+        </table>
+        <p class="report-sub" style="margin-top:18px">Generated ${this.fmtDayFull(this.todayStr())} from the Observation Tracker. Compiled locally — no data left this device.</p>
+      </div>`;
+  },
+
+  /* ---------- RENDER: OVERVIEW ---------- */
+  setOverviewSort(key){
+    const s=this.ui.overviewSort;
+    if(s.key===key) s.dir*=-1; else {s.key=key;s.dir=1;}
+    this.renderOverview();
+  },
+  setOverviewFilter(f){ this.ui.overviewFilter=f; this.renderOverview(); },
+  renderOverview(){
+    const el=document.getElementById('view-overview');
+    const c=this.activeClass();
+    if(!c.students.length){
+      el.innerHTML=`<div class="card"><div class="empty"><div class="big">Nothing to summarize yet</div>Add students and log a few observations first.</div></div>`;
+      return;
+    }
+    const data=c.students.map(s=>{
+      const obs=this.studentObs(s.id);
+      const pos=obs.filter(o=>{const t=this.tagById(o.tagId);return t&&t.sent==='pos';}).length;
+      const neg=obs.filter(o=>{const t=this.tagById(o.tagId);return t&&t.sent==='neg';}).length;
+      const neu=obs.length-pos-neg;
+      const lastDate=obs[0]?obs[0].date:null;
+      const last=lastDate?this.dayMs({date:lastDate}):0;
+      return {s,obs,pos,neg,neu,total:obs.length,last,lastDate};
+    });
+
+    const totalObs=data.reduce((a,d)=>a+d.total,0);
+    const totalPos=data.reduce((a,d)=>a+d.pos,0);
+    const totalNeg=data.reduce((a,d)=>a+d.neg,0);
+    const noNotes=data.filter(d=>d.total===0).length;
+
+    let filtered=data.slice();
+    const f=this.ui.overviewFilter;
+    if(f==='concerns') filtered=filtered.filter(d=>d.neg>0);
+    else if(f==='nodata') filtered=filtered.filter(d=>d.total===0);
+    else if(f==='strengths') filtered=filtered.filter(d=>d.pos>0);
+
+    const {key,dir}=this.ui.overviewSort;
+    filtered.sort((a,b)=>{
+      let av,bv;
+      if(key==='name'){av=a.s.name.toLowerCase();bv=b.s.name.toLowerCase();return av<bv?-dir:av>bv?dir:0;}
+      av=a[key];bv=b[key];return (av-bv)*dir;
+    });
+
+    const arrow=k=>this.ui.overviewSort.key===k?`<span class="arrow">${this.ui.overviewSort.dir>0?'▲':'▼'}</span>`:'';
+    const rows=filtered.map(d=>`<tr>
+      <td class="name-cell"><button onclick="App.openStudent('${d.s.id}')">${esc(d.s.name)}</button></td>
+      <td>${this.stripHTML(d.obs.slice().reverse())}</td>
+      <td><span class="count-pill ${d.total?'neu':'zero'}">${d.total}</span></td>
+      <td><span class="count-pill ${d.pos?'pos':'zero'}">${d.pos}</span></td>
+      <td><span class="count-pill ${d.neg?'neg':'zero'}">${d.neg}</span></td>
+      <td>${d.lastDate?this.fmtDay(d.lastDate):'<span class="muted">never</span>'}</td>
+    </tr>`).join('');
+
+    el.innerHTML=`
+      <div class="card">
+        <h2>Class overview — ${esc(c.name)}</h2>
+        <p class="sub">Trends across the whole roster this term.</p>
+        <div class="stat-row">
+          <div class="stat"><div class="n">${totalObs}</div><div class="l">Observations</div></div>
+          <div class="stat pos"><div class="n">${totalPos}</div><div class="l">Strengths</div></div>
+          <div class="stat neg"><div class="n">${totalNeg}</div><div class="l">Concerns</div></div>
+          <div class="stat"><div class="n">${noNotes}</div><div class="l">No notes yet</div></div>
+        </div>
+        <div class="filter-bar">
+          <div class="pill-toggle">
+            <button class="${f==='all'?'on':''}" onclick="App.setOverviewFilter('all')">All</button>
+            <button class="${f==='concerns'?'on':''}" onclick="App.setOverviewFilter('concerns')">Has concerns</button>
+            <button class="${f==='strengths'?'on':''}" onclick="App.setOverviewFilter('strengths')">Has strengths</button>
+            <button class="${f==='nodata'?'on':''}" onclick="App.setOverviewFilter('nodata')">Not yet seen</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto">
+        <table>
+          <thead><tr>
+            <th onclick="App.setOverviewSort('name')">Name ${arrow('name')}</th>
+            <th class="no-sort">Semester strip</th>
+            <th onclick="App.setOverviewSort('total')">Total ${arrow('total')}</th>
+            <th onclick="App.setOverviewSort('pos')">Str. ${arrow('pos')}</th>
+            <th onclick="App.setOverviewSort('neg')">Con. ${arrow('neg')}</th>
+            <th onclick="App.setOverviewSort('last')">Last seen ${arrow('last')}</th>
+          </tr></thead>
+          <tbody>${rows || '<tr><td colspan="6" class="empty">No students match this filter.</td></tr>'}</tbody>
+        </table>
+        </div>
+      </div>
+      ${ totalObs ? `<div class="card">
+        <h2>Engagement dimensions <span class="muted" style="font-weight:600;font-size:12px">· Fredricks</span></h2>
+        <p class="sub">Where this class's observations land across the three engagement dimensions, split by strength / concern / neutral.</p>
+        ${this.dimBreakdownHTML(this.classObs())}
+      </div>` : '' }`;
+  },
+
+  /* ---------- RENDER: TAGS ---------- */
+  renderTags(){
+    const el=document.getElementById('view-tags');
+    const groups=[['pos','Strengths'],['neg','Concerns'],['neu','Neutral']];
+    const sections=groups.map(([sent,label])=>{
+      const tags=this.state.tags.filter(t=>t.sent===sent);
+      const rows=tags.map(t=>`<div class="tag-edit-row">
+        <span class="dot ${t.sent}"></span>
+        <span class="tlabel">${esc(t.label)}</span>
+        <select class="sent-select" onchange="App.updateTagSent('${t.id}',this.value)">
+          <option value="pos" ${t.sent==='pos'?'selected':''}>Strength</option>
+          <option value="neg" ${t.sent==='neg'?'selected':''}>Concern</option>
+          <option value="neu" ${t.sent==='neu'?'selected':''}>Neutral</option>
+        </select>
+        <select class="sent-select" title="Engagement dimension" onchange="App.updateTagDim('${t.id}',this.value)">
+          <option value="" ${!t.dim?'selected':''}>— dimension</option>
+          <option value="behavioral" ${t.dim==='behavioral'?'selected':''}>Behavioral</option>
+          <option value="emotional" ${t.dim==='emotional'?'selected':''}>Emotional</option>
+          <option value="cognitive" ${t.dim==='cognitive'?'selected':''}>Cognitive</option>
+        </select>
+        <button class="btn-ghost btn-sm" style="border:none" onclick="App.renameTag('${t.id}')">Rename</button>
+        <button class="btn-ghost btn-sm" style="border:none" onclick="App.removeTag('${t.id}')" title="Delete">&times;</button>
+      </div>`).join('');
+      return `<div class="section-eyebrow" style="margin-top:18px"><span class="dot ${sent}" style="display:inline-block;margin-right:6px"></span>${label}</div>${rows||'<p class="muted" style="font-size:13px;margin:4px 0">None.</p>'}`;
+    }).join('');
+
+    el.innerHTML=`
+      <div class="card">
+        <h2>Behavior tags</h2>
+        <p class="sub">These are the quick buttons in the Log tab. Each can carry a Fredricks engagement dimension that rides along whenever you log it. Changes apply to all classes.</p>
+        <div class="dim-help">
+          <span><b>Behavioral</b> — participation &amp; effort: joins in, stays on task, persists, comes prepared.</span>
+          <span><b>Emotional</b> — interest &amp; feelings toward the work: enthusiasm, enjoyment, boredom, frustration.</span>
+          <span><b>Cognitive</b> — mental investment &amp; strategy: asks <i>why</i>, goes beyond what's asked, checks own understanding.</span>
+        </div>
+        <div class="row">
+          <input class="text-in" id="newTag" placeholder="New tag label" style="flex:1;min-width:150px" onkeydown="if(event.key==='Enter')App.addTag()">
+          <select class="sent-select" id="newTagSent">
+            <option value="pos">Strength</option>
+            <option value="neg">Concern</option>
+            <option value="neu">Neutral</option>
+          </select>
+          <select class="sent-select" id="newTagDim">
+            <option value="">— dimension</option>
+            <option value="behavioral">Behavioral · participation &amp; effort</option>
+            <option value="emotional">Emotional · interest &amp; feelings</option>
+            <option value="cognitive">Cognitive · investment &amp; strategy</option>
+          </select>
+          <button class="btn btn-primary" onclick="App.addTag()">Add</button>
+        </div>
+        ${sections}
+      </div>`;
+  },
+
+  /* ---------- RENDER: DATA ---------- */
+  renderData(){
+    const el=document.getElementById('view-data');
+    const nClasses=Object.keys(this.state.classes).length;
+    const nStudents=Object.values(this.state.classes).reduce((a,c)=>a+c.students.length,0);
+    const nObs=this.state.observations.length;
+    el.innerHTML=`
+      <div class="card">
+        <h2>Your data</h2>
+        <p class="sub">Stored only in this browser. ${nClasses} class${nClasses>1?'es':''} &middot; ${nStudents} students &middot; ${nObs} observations.</p>
+        <div class="section-eyebrow">Back up &amp; restore</div>
+        <div class="row">
+          <button class="btn btn-primary" onclick="App.exportJSON()">Download backup (.json)</button>
+          <button class="btn" onclick="document.getElementById('importFile').click()">Restore from backup</button>
+          <input type="file" id="importFile" accept="application/json" style="display:none" onchange="App.importJSON(event)">
+        </div>
+        <p class="sub" style="margin-top:10px">A backup is the only way to move records to another device or browser, or to recover them if you clear this browser's data. Restoring replaces everything currently here.</p>
+        <div class="section-eyebrow" style="margin-top:20px">Export for records</div>
+        <div class="row">
+          <button class="btn" onclick="App.exportCSV()">Export observations (.csv)</button>
+        </div>
+        <p class="sub" style="margin-top:10px">A spreadsheet of every observation across all classes — opens in Excel or Sheets.</p>
+        <div class="section-eyebrow" style="margin-top:20px">Manage this class</div>
+        <div class="row">
+          <button class="btn btn-sm" onclick="App.renameClass()">Rename class</button>
+          <button class="btn btn-sm btn-danger" onclick="App.deleteClass()">Delete class</button>
+        </div>
+        <div class="section-eyebrow" style="margin-top:20px">Danger zone</div>
+        <button class="btn btn-danger btn-sm" onclick="App.wipe()">Erase everything</button>
+      </div>`;
+  },
+  exportJSON(){
+    const blob=new Blob([JSON.stringify(this.state,null,2)],{type:'application/json'});
+    this.download(blob,`observation-backup-${this.dateStamp()}.json`);
+    this.toast("Backup downloaded.");
+  },
+  importJSON(ev){
+    const file=ev.target.files[0]; if(!file) return;
+    const r=new FileReader();
+    r.onload=e=>{
+      try{
+        const data=JSON.parse(e.target.result);
+        if(!data.classes||!data.tags||!Array.isArray(data.observations)) throw new Error("bad");
+        if(!confirm("Restore this backup? It replaces all current data in this browser.")) return;
+        this.state=data;
+        if(!this.state.activeClassId || !this.state.classes[this.state.activeClassId])
+          this.state.activeClassId=Object.keys(this.state.classes)[0];
+        this.ui.selectedStudent=null; this.ui.studentDetail=null;
+        this.save(); this.renderAll(); this.toast("Backup restored.");
+      }catch(err){ this.toast("That file isn't a valid backup."); }
+    };
+    r.readAsText(file);
+    ev.target.value='';
+  },
+  exportCSV(){
+    const rows=[["Class","Student","Tag","Sentiment","Dimension","Note","Date"]];
+    const sentName={pos:"Strength",neg:"Concern",neu:"Neutral"};
+    this.state.observations.slice().sort((a,b)=> a.date.localeCompare(b.date) || a.ts-b.ts).forEach(o=>{
+      const c=this.state.classes[o.classId]; if(!c) return;
+      const s=c.students.find(x=>x.id===o.studentId);
+      const t=this.tagById(o.tagId);
+      rows.push([c.name, s?s.name:'(removed)', t?t.label:'(deleted)', t?sentName[t.sent]:'', (t&&t.dim)?DIM_LABEL[t.dim]:'', o.note||'', o.date]);
+    });
+    const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+    this.download(new Blob([csv],{type:'text/csv'}),`observations-${this.dateStamp()}.csv`);
+    this.toast("CSV exported.");
+  },
+  wipe(){
+    if(!confirm("Erase ALL classes, students, and observations from this browser? This cannot be undone.")) return;
+    if(!confirm("Really erase everything? Make sure you have a backup.")) return;
+    localStorage.removeItem(STORE_KEY);
+    this.load(); this.ui.selectedStudent=null; this.ui.studentDetail=null;
+    this.renderAll(); this.toast("All data erased.");
+  },
+  download(blob,name){
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url; a.download=name; document.body.appendChild(a); a.click();
+    document.body.removeChild(a); setTimeout(()=>URL.revokeObjectURL(url),1000);
+  },
+  dateStamp(){ const d=new Date(); return d.toISOString().slice(0,10); },
+
+  /* ---------- shared ---------- */
+  renderClassSelect(){
+    const sel=document.getElementById('classSelect');
+    sel.innerHTML=Object.values(this.state.classes).map(c=>
+      `<option value="${c.id}" ${c.id===this.state.activeClassId?'selected':''}>${esc(c.name)}</option>`).join('');
+  },
+  render(){
+    if(this.ui.view==='log') this.renderLog();
+    else if(this.ui.view==='sample') this.renderSample();
+    else if(this.ui.view==='students') this.renderStudents();
+    else if(this.ui.view==='overview') this.renderOverview();
+    else if(this.ui.view==='tags') this.renderTags();
+    else if(this.ui.view==='data') this.renderData();
+  },
+  renderAll(){ this.renderClassSelect(); this.renderLog(); this.renderSample(); this.renderStudents(); this.renderOverview(); this.renderTags(); this.renderData(); },
+
+  toast(msg,actionLabel,actionFn){
+    const t=document.getElementById('toast');
+    document.getElementById('toastMsg').textContent=msg;
+    const ab=document.getElementById('toastAction');
+    if(actionLabel){ ab.style.display='inline'; ab.textContent=actionLabel; ab.onclick=()=>{actionFn();t.classList.remove('show');}; }
+    else ab.style.display='none';
+    t.classList.add('show');
+    clearTimeout(this._toastT);
+    this._toastT=setTimeout(()=>t.classList.remove('show'), actionLabel?5000:2200);
+  },
+
+  init(){ this.load(); this.ui.logDate=this.todayStr(); this.renderAll(); }
+};
+App.init();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function(){});
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "name": "Observation Tracker",
+  "short_name": "Engagement",
+  "description": "Local, private classroom engagement and behavior tracking. No data leaves this device.",
+  "id": "/engagement/",
+  "start_url": "/engagement/",
+  "scope": "/engagement/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#cf003d",
+  "orientation": "any",
+  "lang": "en-US",
+  "categories": ["education", "productivity"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
